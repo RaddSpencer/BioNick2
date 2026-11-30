@@ -274,8 +274,8 @@ local GFX = {
   { key = "filter", text = "bcr_pc_filter", options = { { "default", "bcr_pc_filter_default" }, { "bilinear", "bcr_pc_filter_bilinear" }, { "trilinear", "bcr_pc_filter_trilinear" }, { "aniso2", "bcr_pc_filter_aniso2" }, { "aniso4", "bcr_pc_filter_aniso4" }, { "aniso8", "bcr_pc_filter_aniso8" }, { "aniso16", "bcr_pc_filter_aniso16" } } },
   { key = "aa", text = "bcr_pc_aa", options = { { "off", "bcr_pc_aa_off" }, { "fxaa", "bcr_pc_aa_fxaa" }, { "fxaahigh", "bcr_pc_aa_fxaahigh" } } },
   { key = "fps", text = "bcr_pc_fps", options = { { "off", "bcr_pc_off" }, { "on", "bcr_pc_on" } } },
-  { key = "language", text = "bcr_pc_language", options = { { "auto", "bcr_pc_lang_auto" }, { "english", "bcr_pc_lang_english" }, { "french", "bcr_pc_lang_french" }, { "german", "bcr_pc_lang_german" }, { "spanish", "bcr_pc_lang_spanish" }, { "italian", "bcr_pc_lang_italian" } } },
 }
+local LANGUAGE = { key = "language", text = "bcr_pc_language", options = { { "auto", "bcr_pc_lang_auto" }, { "english", "bcr_pc_lang_english" }, { "french", "bcr_pc_lang_french" }, { "german", "bcr_pc_lang_german" }, { "spanish", "bcr_pc_lang_spanish" }, { "italian", "bcr_pc_lang_italian" } } }
 local SETS = {
   { key = "nojump", text = "bcr_pc_nojump", options = { { "off", "bcr_pc_off" }, { "on", "bcr_pc_on" } } },
   { key = "god", text = "bcr_pc_god", options = { { "off", "bcr_pc_off" }, { "on", "bcr_pc_on" } } },
@@ -396,7 +396,7 @@ local function toggle_item(key, text, options)
   for _, o in ipairs(options) do item[#item + 1] = { _meta = "option", value = o[1], text_id = o[2] } end
   return item
 end
-local RESTART_KEYS = { scale = true, outres = true, vsync = true, language = true }
+local RESTART_KEYS = { scale = true, outres = true, vsync = true }
 local function wire_items(node)
   for _, it in ipairs(node._items) do
     local key = it._parameters.bcr_key
@@ -640,6 +640,24 @@ local function extend_settings(menu, kind)
   mod[#mod + 1] = refresh
   if menu.callback_handler then sn:set_callback_handler(menu.callback_handler) end
 end
+local function extend_help(menu)
+  local hn = menu.data._nodes.help_options
+  if not hn or hn.bcr_lang then return end
+  hn.bcr_lang = true
+  local tmp = MenuNode:new({ _meta = "node", name = "bcr_tmp", toggle_item(LANGUAGE.key, LANGUAGE.text, LANGUAGE.options) })
+  wire_items(tmp)
+  local it = tmp._items[1]
+  local at = #hn._items + 1
+  for i, x in ipairs(hn._items) do
+    local p = x._parameters
+    if tostring(p.name):find("credit") or tostring(p.next_node):find("credit") then at = i break end
+  end
+  table.insert(hn._items, at, it)
+  local mod = hn._parameters.modifier
+  if type(mod) ~= "table" then mod = {} hn._parameters.modifier = mod end
+  mod[#mod + 1] = refresh
+  if menu.callback_handler then hn:set_callback_handler(menu.callback_handler) end
+end
 local function control_items()
   local items = {}
   local options = {}
@@ -672,6 +690,7 @@ for _, which in ipairs({ { "main", main }, { "pause", pause } }) do
     menu.data._nodes.bcr_gamma = build(kind, menu, "bcr_gamma", "bcr_pc_gamma", { toggle_item("gamma", "bcr_pc_gamma", GAMMA_OPTIONS) }, "bcr_gamma", false, true, true)
     menu.data._nodes.bcr_music = build(kind, menu, "bcr_music", "bcr_music_title", music_items(), "bcr_track", false, true, true)
     extend_settings(menu, kind)
+    if kind == "main" then extend_help(menu) end
     menu.data._nodes.bcr_controls = build(kind, menu, "bcr_controls", "bcr_controls", control_items(), "bcr_b_jump", true, true)
     local mn = menu.data._nodes[kind]
     if mn and mn._items then
@@ -814,7 +833,7 @@ if MD and not rawget(MD, "bcr_rows") then
     if d then
       for i = #d, 1, -1 do
         local tid = d[i].text_id
-        if tid == "map_friend_time" or tid == "map_world_time" or tid == "map_coop" then table.remove(d, i) end
+        if tid == "map_friend_time" or tid == "map_world_time" then table.remove(d, i) end
       end
     end
     return res
@@ -881,7 +900,7 @@ if sn and not sn.bcr_trim then
   sn.bcr_trim = true
   for i = #sn._items, 1, -1 do
     local nm = sn._items[i]._parameters.name
-    if nm == "coop" or nm == "difficulty_with_retro" then table.remove(sn._items, i) end
+    if nm == "difficulty_with_retro" then table.remove(sn._items, i) end
   end
 end
 if Global.bcr_apply_binds then Global.bcr_apply_binds() end
@@ -935,12 +954,19 @@ if ui ~= Global.bcr_ui then
   o = (o and (o .. ";") or "") .. "ui=" .. ui
 end
 if pc and nname == "graphics_settings" and Global.bcr_lastnode ~= "graphics_settings" and Global.bcr_lastnode ~= "bcr_gamma" then
-  Global.bcr_gsnap = { scale = pc.scale, outres = pc.outres, vsync = pc.vsync, language = pc.language }
+  Global.bcr_gsnap = { scale = pc.scale, outres = pc.outres, vsync = pc.vsync }
 end
 if pc and top and top.name == "menu_main" and Global.bcr_lastnode == "graphics_settings" and nname and nname ~= "graphics_settings" and nname ~= "bcr_gamma" and Global.bcr_gsnap then
   local s = Global.bcr_gsnap
   Global.bcr_gsnap = nil
-  if s.scale ~= pc.scale or s.outres ~= pc.outres or s.vsync ~= pc.vsync or s.language ~= pc.language then Global.bcr_prompt_wait = 6 end
+  if s.scale ~= pc.scale or s.outres ~= pc.outres or s.vsync ~= pc.vsync then Global.bcr_prompt_wait = 6 end
+end
+if pc and top and top.name == "menu_main" and nname == "help_options" and Global.bcr_lsnap == nil then
+  Global.bcr_lsnap = pc.language
+end
+if pc and top and top.name == "menu_main" and nname == "main" and Global.bcr_lsnap ~= nil then
+  if Global.bcr_lsnap ~= pc.language then Global.bcr_prompt_wait = 6 end
+  Global.bcr_lsnap = nil
 end
 if Global.bcr_prompt_wait then
   Global.bcr_prompt_wait = Global.bcr_prompt_wait - 1

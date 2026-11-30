@@ -15,7 +15,14 @@ Bio Nick 2 is a native Windows port of *Bionic Commando Rearmed 2* (XBLA, "World
   | SHA-1 | `162c25adea84fdc8534808ee0e2560bb0f7f2bcd` |
   | MD5 | `24a9cfc28ff5546e202aa07e40fd3923` |
 
-- An Xbox-style (XInput) controller is optional. Keyboard and mouse are supported.
+- A controller is optional; keyboard and mouse are supported. Xbox-style (XInput) controllers work, and through DirectInput so do most others: PlayStation and Switch controllers, arcade sticks, and USB adapters for older pads. Each controller becomes the next player as it connects.
+
+## What's new in 1.1
+
+- **Language:** play in English, French, German, Spanish or Italian (Help & Options > Language). *Auto* follows your Windows display language.
+- **Co-op:** Cooperative Game is back on the level start screen, and the level records show co-op completion.
+- **A controller for each player:** the first controller is player 1, the next player 2, with rumble on each player's own Xbox-style controller.
+- **More controllers:** non-Xbox controllers and adapters work through DirectInput. No extra files are needed.
 
 ## First run
 
@@ -48,6 +55,15 @@ Keyboard defaults for the actions: Jump `Right Shift`, Extend Arm `Space`, Fire 
 
 Graphics Settings (display mode, internal resolution, render resolution, vsync, texture filtering, antialiasing, FPS display, gamma), Controls (press-to-assign pad buttons and keys), button labels (Xbox, PlayStation or Switch), Disable Jump, God Mode, Skip Splash Screens, Swap Confirm & Cancel, and a Music Test. Changes to internal or render resolution need a restart, which the game offers to do. Achievements and Leaderboards are not available in this port and are hidden.
 
+**Language** is in Help & Options itself, between Settings and Credits, in the main menu only: *Auto (Windows)*, English, French, German, Spanish or Italian. *Auto* uses your Windows display language if the game has it, and English otherwise. A change needs a restart, which the game offers when you go back to the main menu.
+
+## Controllers
+
+- **Xbox-style (XInput) controllers** work as on the console, with rumble.
+- **Other controllers** (PlayStation, Switch, arcade sticks, USB adapters) work through DirectInput, without rumble. Their buttons are read by position: bottom face button A, right B, left X, top Y, then the shoulders, triggers, Back/Start and stick clicks. The d-pad (hat) and both sticks work too. If a controller numbers its buttons differently, rebind the actions under Help & Options > Controls.
+- **Players:** Xbox-style controllers come first, then the others in the order they were connected. The first is player 1 and the second player 2 (for co-op). A controller keeps its player until it is unplugged.
+- **One controller showing as two:** tools that make a virtual Xbox controller from a PlayStation controller (Steam Input, DS4Windows) leave the real controller visible too. Hide it (for example with HidHide) or turn the tool off.
+
 ## Command line
 
 ```
@@ -79,6 +95,7 @@ Normally edited through the in-game menus; you can also edit it by hand while th
 | `gamma` | `100` (50 to 150, percent) |
 | `buttons` | `xbox`, `playstation`, `switch` |
 | `nojump`, `god`, `skipsplash`, `swapconfirm` | `off`, `on` |
+| `language` | `auto`, `english`, `french`, `german`, `spanish`, `italian` |
 | `b_<action>` | The pad input for an action: `a b x y lb rb lt rt l3 r3` |
 | `k_<action>` | The key or mouse button for an action, such as `key_space` or `mouse_left` |
 
@@ -87,6 +104,7 @@ Actions are `jump`, `arm`, `fire`, `upgrade`, `next`, `prev`, `cycleact`, `biovi
 ## Known issues
 
 - On the Robot Factory level, boxes on the background conveyor belt sometimes pop in or out. The cause is not found yet.
+- Two-player co-op has had little testing so far. Please report anything that goes wrong when the second player joins or plays.
 
 ## AI Disclosure
 

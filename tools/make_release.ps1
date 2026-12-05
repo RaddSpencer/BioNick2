@@ -1,4 +1,5 @@
-# Builds the release folder release\BioNick2 and release\BioNick2-<version>.zip from the static-runtime release build.
+# Builds the release folder release\BioNick2 and release\BioNick2-v<version>-Windows-x64.zip from the static-runtime release build. The zip name says
+# the system and processor, and recomplauncher.json sits beside bcr2.exe, as RecompLauncher installs it.
 # Usage: powershell -NoProfile -File tools\make_release.ps1 [-Version 1.1] [-NoBuild]
 #   The release build lives in build\release_obj (Release, BCR2_STATIC_CRT=ON, so no Visual C++ redistributable is needed); it is configured here
 #   the first time. -NoBuild packages the exe already there.
@@ -8,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $bin = Join-Path $root 'build\release_obj'
 $out = Join-Path $root 'release\BioNick2'
-$zip = Join-Path $root "release\BioNick2-$Version.zip"
+$zip = Join-Path $root "release\BioNick2-v$Version-Windows-x64.zip"
 
 if (-not $NoBuild) {
     $vcvars = 'C:\Program Files\Microsoft Visual Studio\18\Professional\VC\Auxiliary\Build\vcvars64.bat'
@@ -25,6 +26,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item $exe $out
 Copy-Item (Join-Path $root 'host\shader_manifest.txt') $out
 Copy-Item (Join-Path $root 'README.md') $out
+Copy-Item (Join-Path $root 'recomplauncher.json') $out
 Copy-Item (Join-Path $root 'host\assets') (Join-Path $out 'assets') -Recurse
 
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem

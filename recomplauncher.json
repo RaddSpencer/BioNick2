@@ -1,0 +1,188 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Bio Nick 2",
+  "repo": "RaddSpencer/BioNick2",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Bionic Commando Rearmed 2 package (Xbox Live Arcade, World release, title ID 584109DE).",
+      "help": "The file you dumped from your Xbox 360, usually named 52F33688A9A36ABD078C31F43611F166352655B958 with no file type.",
+      "formats": [{ "type": "file" }],
+      "check": { "ids": ["584109DE"] },
+      "dumps": [{ "name": "World", "size": 1518120960, "crc32": "37bf87ce" }]
+    }
+  ],
+  "start": { "program": ["bcr2.exe"] },
+  "prepare": {
+    "program": ["bcr2.exe"],
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "Unpacking the game from your package",
+    "done": ["{data}/game/.complete"],
+    "keeps_copy": true
+  },
+  "saves": ["{data}/saves", "{data}/bcr2.ini"],
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/bcr2.ini" }],
+      "new": { "buttons": "{pad}" }
+    }
+  ],
+  "settings": [
+    {
+      "id": "display", "label": "Display", "group": "Display",
+      "help": "Windowed, or borderless fullscreen. F11 or Alt+Enter also switches while you play.",
+      "choices": [
+        { "label": "Windowed", "set": { "display": "window" } },
+        { "label": "Borderless fullscreen", "set": { "display": "borderless" } }
+      ],
+      "defaults": { "display": "window" }
+    },
+    {
+      "id": "scale", "label": "Internal resolution", "group": "Display",
+      "help": "What the game draws at. 720p is the console's own. Auto matches your screen.",
+      "choices": [
+        { "label": "Auto", "set": { "scale": "auto" } },
+        { "label": "720p", "set": { "scale": "1" } },
+        { "label": "1440p", "set": { "scale": "2" } },
+        { "label": "2160p (4K)", "set": { "scale": "3" } },
+        { "label": "2880p", "set": { "scale": "4" } }
+      ],
+      "defaults": { "scale": "auto" }
+    },
+    {
+      "id": "outres", "label": "Render resolution", "group": "Display",
+      "help": "The size of the picture on your screen; the game's image is resampled to it.",
+      "choices": [
+        { "label": "Auto", "set": { "outres": "auto" } },
+        { "label": "720p", "set": { "outres": "720" } },
+        { "label": "1080p", "set": { "outres": "1080" } },
+        { "label": "1440p", "set": { "outres": "1440" } },
+        { "label": "2160p (4K)", "set": { "outres": "2160" } }
+      ],
+      "defaults": { "outres": "auto" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Display",
+      "help": "On follows your screen's refresh. Off shows frames at fixed times after each game tick: smooth on G-Sync and FreeSync screens, tearing on others.",
+      "choices": [
+        { "label": "On", "set": { "vsync": "on" } },
+        { "label": "Off", "set": { "vsync": "off" } }
+      ],
+      "defaults": { "vsync": "on" }
+    },
+    {
+      "id": "filter", "label": "Texture filtering", "group": "Graphics",
+      "help": "Keeps textures sharp at shallow angles. Costs next to nothing.",
+      "choices": [
+        { "label": "Game's own", "set": { "filter": "default" } },
+        { "label": "Bilinear", "set": { "filter": "bilinear" } },
+        { "label": "Trilinear", "set": { "filter": "trilinear" } },
+        { "label": "Anisotropic 2x", "set": { "filter": "aniso2" } },
+        { "label": "Anisotropic 4x", "set": { "filter": "aniso4" } },
+        { "label": "Anisotropic 8x", "set": { "filter": "aniso8" } },
+        { "label": "Anisotropic 16x", "set": { "filter": "aniso16" } }
+      ],
+      "defaults": { "filter": "default" }
+    },
+    {
+      "id": "aa", "label": "Anti-aliasing", "group": "Graphics",
+      "help": "Smooths jagged edges.",
+      "choices": [
+        { "label": "Off", "set": { "aa": "off" } },
+        { "label": "FXAA", "set": { "aa": "fxaa" } },
+        { "label": "FXAA (High)", "set": { "aa": "fxaahigh" } }
+      ],
+      "defaults": { "aa": "off" }
+    },
+    {
+      "id": "gamma", "label": "Gamma", "group": "Graphics",
+      "help": "Brightness, in percent. 100 is the game's own.",
+      "slider": { "key": "gamma", "min": 50, "max": 150, "step": 5, "format": "%g" },
+      "defaults": { "gamma": "100" }
+    },
+    {
+      "id": "fps", "label": "Show FPS", "group": "Graphics",
+      "help": "The frame rate in the top-right corner.",
+      "choices": [
+        { "label": "Off", "set": { "fps": "off" } },
+        { "label": "On", "set": { "fps": "on" } }
+      ],
+      "defaults": { "fps": "off" }
+    },
+    {
+      "id": "language", "label": "Language", "group": "Game",
+      "help": "The game's text. Auto uses your Windows display language when the game has it, and English otherwise.",
+      "choices": [
+        { "label": "Auto", "set": { "language": "auto" } },
+        { "label": "English", "set": { "language": "english" } },
+        { "label": "French", "set": { "language": "french" } },
+        { "label": "German", "set": { "language": "german" } },
+        { "label": "Spanish", "set": { "language": "spanish" } },
+        { "label": "Italian", "set": { "language": "italian" } }
+      ],
+      "defaults": { "language": "auto" }
+    },
+    {
+      "id": "skipsplash", "label": "Skip splash screens", "group": "Game",
+      "help": "Goes straight to the title screen when the game starts.",
+      "choices": [
+        { "label": "Off", "set": { "skipsplash": "off" } },
+        { "label": "On", "set": { "skipsplash": "on" } }
+      ],
+      "defaults": { "skipsplash": "off" }
+    },
+    {
+      "id": "nojump", "label": "Disable jump", "group": "Game",
+      "help": "The Retro rule: no jumping, as in the original Bionic Commando. Death From Above still works.",
+      "choices": [
+        { "label": "Off", "set": { "nojump": "off" } },
+        { "label": "On", "set": { "nojump": "on" } }
+      ],
+      "defaults": { "nojump": "off" }
+    },
+    {
+      "id": "god", "label": "God mode", "group": "Game",
+      "help": "The player ignores damage and has unlimited lives.",
+      "choices": [
+        { "label": "Off", "set": { "god": "off" } },
+        { "label": "On", "set": { "god": "on" } }
+      ],
+      "defaults": { "god": "off" }
+    },
+    {
+      "id": "buttons", "label": "Button labels", "group": "Controls",
+      "help": "The button pictures the game shows.",
+      "choices": [
+        { "label": "Xbox", "set": { "buttons": "xbox" } },
+        { "label": "PlayStation", "set": { "buttons": "playstation" } },
+        { "label": "Switch", "set": { "buttons": "switch" } }
+      ],
+      "defaults": { "buttons": "xbox" }
+    },
+    {
+      "id": "swapconfirm", "label": "Swap confirm and cancel", "group": "Controls",
+      "help": "In menus, the right face button confirms and the bottom one goes back.",
+      "choices": [
+        { "label": "Off", "set": { "swapconfirm": "off" } },
+        { "label": "On", "set": { "swapconfirm": "on" } }
+      ],
+      "defaults": { "swapconfirm": "off" }
+    }
+  ],
+  "folders": {
+    "game": [{ "path": "{data}/game" }],
+    "logs": [{ "path": "{data}/_debug_logs" }],
+    "screenshots": [{ "path": "{data}/screenshots" }],
+    "cache": [{ "path": "{data}/cache" }]
+  },
+  "actions": [
+    { "id": "screenshots", "label": "Open Screenshots Folder", "help": "Pictures saved with F12.", "open": "screenshots" },
+    { "id": "shaders", "label": "Clear Shader Cache", "help": "Shaders the game has compiled. It compiles them again on the next start; clearing only helps if graphics look wrong after an update.", "clear": "cache/shadercache" }
+  ],
+  "system": {
+    "windows": { "version": "10", "graphics": { "d3d11": "11_0" } }
+  }
+}

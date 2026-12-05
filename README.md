@@ -2,6 +2,8 @@
 
 <p align="center"><img src="docs/images/bionick2-logo.png" alt="Bio Nick 2" width="520"></p>
 
+<p align="center"><a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a></p>
+
 Bio Nick 2 is a native Windows port of *Bionic Commando Rearmed 2* (XBLA, "World" release). The game's Xbox 360 code is statically recompiled to x64 Windows code. It runs on a Direct3D 11 renderer with the original game's assets, which you supply yourself.
 
 ## Requirements
@@ -14,6 +16,8 @@ Bio Nick 2 is a native Windows port of *Bionic Commando Rearmed 2* (XBLA, "World
   | SHA-256 | `22fdb63f0fef1aa948d15db130868113f59c43bd9fc35515fe74d65613b44fbe` |
   | SHA-1 | `162c25adea84fdc8534808ee0e2560bb0f7f2bcd` |
   | MD5 | `24a9cfc28ff5546e202aa07e40fd3923` |
+  | CRC32 | `37bf87ce` |
+  | Size | 1,518,120,960 bytes |
 
 - A controller is optional; keyboard and mouse are supported. Xbox-style (XInput) controllers work, and through DirectInput so do most others: PlayStation and Switch controllers, arcade sticks, and USB adapters for older pads. Each controller becomes the next player as it connects.
 
@@ -40,6 +44,10 @@ Run `bcr2.exe`. If the game has not been unpacked yet, you will be asked to brow
 | `_debug_logs\`, `_debug_capture\` | Only with `--log` |
 
 Keep `assets\` and `shader_manifest.txt` beside the exe.
+
+### Playing through RecompLauncher
+
+[RecompLauncher](https://recomplauncher.com) can install Bio Nick 2 and set it up for you: pick your copy of the game file, and it is checked and unpacked for you (with the `--prepare` step below), and your settings show on the game's page. When the launcher starts the game, everything it writes goes in the launcher's `recompdata` folder inside the game's folder instead of beside the exe: `game\`, `saves\`, `bcr2.ini`, `screenshots\`, the logs, and the compiled shaders (in `cache\shadercache\`). Saves from a copy you already play outside the launcher aren't moved there: to keep playing them in the launcher, copy your `saves` folder (and `bcr2.ini`) into `recompdata` once.
 
 ## Keys
 
@@ -69,6 +77,7 @@ Graphics Settings (display mode, internal resolution, render resolution, vsync, 
 ```
 bcr2.exe [--log]
 bcr2.exe --extract <package file> <output folder>
+bcr2.exe --prepare [--game=<package file>]
 bcr2.exe [--log] <basefile.bin> <game content folder>
 ```
 
@@ -77,7 +86,9 @@ bcr2.exe [--log] <basefile.bin> <game content folder>
 | *(no arguments)* | Normal start. Uses the `game` folder next to the exe, running the first-run setup if it is missing. |
 | `--log` | Turn on logging. The log is written to `_debug_logs\bcr2_<date>_<time>.log` beside the exe. Also enables shader recording into `shader_manifest.txt` and the F9 capture. Off by default; without it nothing is logged. May be placed anywhere on the command line. |
 | `--extract <package> <outdir>` | Unpack the game from the package without starting it. Writes `<outdir>\basefile.bin` and `<outdir>\extracted_out\`. Exit code 0 on success, 1 on failure, 2 for bad usage, 3 if the unpacked program image is not the one this build was made for. |
+| `--prepare [--game=<package>]` | RecompLauncher's setup step, with no window: checks the package and unpacks it into the `game` folder, printing `progress <0..1> <text>` lines, or `wrong-input game <reason>` for a file that isn't the right one. Prints `progress 1 Already built` and exits with 0 when the game is already unpacked, so it doesn't need the package again. Exit code 0 on success. |
 | `<basefile.bin> <content folder>` | Advanced: start with files in other locations, such as an unpacked game kept elsewhere. |
+| `RECOMPLAUNCHER_DATA` | Environment variable set by RecompLauncher: where the game writes everything (see *Playing through RecompLauncher*). Without it, nothing changes. |
 
 ### `bcr2.ini`
 

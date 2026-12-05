@@ -247,10 +247,16 @@ static DWORD WINAPI window_thread(LPVOID ev) {
     return 0;
 }
 
-// Compiled shaders on disk: <exe dir>\shadercache, or BCR2_SHADERCACHE=<dir> to test a cold start without touching the real one.
+// Compiled shaders on disk: <exe dir>\shadercache (under RecompLauncher, cache\shadercache in its data folder, which backups leave out), or
+// BCR2_SHADERCACHE=<dir> to test a cold start without touching the real one.
 static const std::string& shader_cache_dir() {
     static const std::string dir = [] {
         if (const char* e = getenv("BCR2_SHADERCACHE")) { CreateDirectoryA(e, nullptr); return std::string(e); }
+        if (bcr2_under_launcher()) {
+            const std::string c = bcr2_data_root() + "\\cache", s = c + "\\shadercache";
+            CreateDirectoryA(c.c_str(), nullptr); CreateDirectoryA(s.c_str(), nullptr);
+            return s;
+        }
         wchar_t w[MAX_PATH]; GetModuleFileNameW(nullptr, w, MAX_PATH);
         char a[MAX_PATH]; WideCharToMultiByte(CP_ACP, 0, w, -1, a, MAX_PATH, nullptr, nullptr);
         std::string s = a; s = s.substr(0, s.find_last_of('\\')) + "\\shadercache";
@@ -1135,7 +1141,9 @@ static std::vector<PackShader> g_pack;
 static bool g_packLoaded = false;
 static std::string g_manifestPath;
 static std::set<std::string> g_manifestLines;
-static bool shader_recording() { static const bool on = g_logging && getenv("BCR2_NORECORD") == nullptr; return on; }   // with --log: every shader the game uses is added to the manifest, so the next start compiles it ahead of time
+// with --log: every shader the game uses is added to the manifest, so the next start compiles it ahead of time. Never under RecompLauncher: the manifest is a
+// file the release ships, and the launcher replaces those on every update.
+static bool shader_recording() { static const bool on = g_logging && getenv("BCR2_NORECORD") == nullptr && !bcr2_under_launcher(); return on; }
 
 static std::string exe_dir() {
     wchar_t w[MAX_PATH]; GetModuleFileNameW(nullptr, w, MAX_PATH);
@@ -1157,7 +1165,7 @@ static void manifest_read() {
     if (const char* e = getenv("BCR2_SHADERMANIFEST")) g_manifestPath = e;
     else {                                                                   // beside the exe, or in the host folder above it during development
         g_manifestPath = exe_dir() + "\\shader_manifest.txt";
-        const std::string up = bcr2_data_root() + "\\shader_manifest.txt";
+        const std::string up = bcr2_install_root() + "\\shader_manifest.txt";
         if (GetFileAttributesA(g_manifestPath.c_str()) == INVALID_FILE_ATTRIBUTES && GetFileAttributesA(up.c_str()) != INVALID_FILE_ATTRIBUTES) g_manifestPath = up;
     }
     if (FILE* f = fopen(g_manifestPath.c_str(), "r")) {
@@ -1543,7 +1551,7 @@ static std::wstring assets_dir() {
     wchar_t env[MAX_PATH];
     if (GetEnvironmentVariableW(L"BCR2_ASSETS", env, MAX_PATH)) return env;      // a checkout's host\assets, for builds that sit somewhere else
     wchar_t w[MAX_PATH]; GetModuleFileNameW(nullptr, w, MAX_PATH);
-    const std::string a = bcr2_data_root() + "\\assets"; return std::wstring(a.begin(), a.end());
+    const std::string a = bcr2_install_root() + "\\assets"; return std::wstring(a.begin(), a.end());
 }
 // The replacement for the atlas, or null to use the game's own.
 // Pictures drawn over the frame after the final pass (the key and mouse icons on the Controls screen), in the 1280x720 space of the game's menus.
@@ -2966,10 +2974,10 @@ static void save_shot(ID3D11Texture2D* st, const D3D11_TEXTURE2D_DESC& d, uint64
 }
 // BCR2_SHOTRING=n with BCR2_SHOTDIR: keep the last n images, one every 2 frames, in memory. F9 then saves them, so something rare can be caught after it is seen.
 // BCR2_SHOTRINGAT=frame does the same as pressing F9 at that frame, for testing.
-// Where F9 captures go: BCR2_SHOTDIR if set, else a new folder _debug_capture\f9_<frame> beside the exe.
+// Where F9 captures go: BCR2_SHOTDIR if set, else a new folder _debug_capture\f9_<frame> beside the exe (under RecompLauncher, in its data folder).
 static std::string capture_session_dir(uint64_t frame) {
     if (const char* e = getenv("BCR2_SHOTDIR")) return e;
-    const std::string base = exe_dir() + "\\_debug_capture";
+    const std::string base = (bcr2_under_launcher() ? bcr2_data_root() : exe_dir()) + "\\_debug_capture";
     CreateDirectoryA(base.c_str(), nullptr);
     const std::string d = base + S("\\f9_%llu", (unsigned long long)frame);
     CreateDirectoryA(d.c_str(), nullptr);

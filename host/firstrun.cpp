@@ -10,6 +10,7 @@
 #include <commdlg.h>
 #include <string>
 #include <cstdio>
+#include <cstring>
 
 namespace {
 
@@ -140,4 +141,51 @@ bool first_run_setup(std::string& basefile, std::string& contentRoot) {
             MessageBoxA(nullptr, "The game was unpacked, but its program image is not the one this version of Bio Nick 2 was built from. It may not run correctly.", kTitle, MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
         return MessageBoxA(nullptr, "Setup is complete.\n\nOpen Bio Nick 2 now?\n\nThe first start compiles the game's shaders, which takes a little while.", kTitle, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES;
     }
+}
+
+// RecompLauncher's setup step (recomplauncher.json, "prepare"). It never opens a window or waits for input. The launcher runs it again after every new
+// release and may run it without the player's file (keeps_copy): an unpacked game is all it needs, so that run only says "Already built". A run the
+// launcher cancelled can leave game.tmp behind; it is removed first.
+int prepare_main(int argc, char** argv) {
+    std::string pkg;
+    for (int i = 2; i < argc; i++) {
+        if (!strncmp(argv[i], "--game=", 7)) pkg = argv[i] + 7;
+        else if (!strcmp(argv[i], "--game") && i + 1 < argc) pkg = argv[++i];
+    }
+    auto say = [](const std::string& s) { printf("%s\n", s.c_str()); fflush(stdout); };
+    auto progress = [&](double f, const char* text) { char b[160]; snprintf(b, sizeof b, "progress %.2f %s", f, text); say(b); };
+
+    const std::string dir = game_dir(), tmp = dir + ".tmp";
+    remove_tree(tmp);
+    if (game_is_unpacked(dir)) { progress(1, "Already built"); return 0; }
+    if (pkg.empty()) { say("The game isn't unpacked yet, and no copy of it was given. Pick your Bionic Commando Rearmed 2 file and set up again."); return 2; }
+    if (!exists(pkg)) { say("wrong-input game That file can't be found: " + pkg); return 1; }
+
+    progress(0, "Checking your copy");
+    double shown = 0;
+    const std::string sha = file_sha256(pkg, [&](unsigned long long d, unsigned long long t, const std::string&) {
+        const double f = t ? 0.3 * (double)d / (double)t : 0;
+        if (f - shown >= 0.01) { shown = f; progress(f, "Checking your copy"); }
+        return true;
+    });
+    if (sha.empty()) { say("wrong-input game That file can't be read."); return 1; }
+    if (sha != kPackageSha256) {
+        say(std::string("wrong-input game This isn't the XBLA \"World\" release of Bionic Commando Rearmed 2 that Bio Nick 2 needs (its SHA-256 is ") + sha + ", not " + kPackageSha256 + ").");
+        return 1;
+    }
+
+    // Unpack beside the final folder and move it into place at the end, so a run that is cut off leaves nothing half done.
+    remove_tree(dir);
+    shown = 0.3;
+    const ExtractResult r = extract_package(pkg, tmp, [&](unsigned long long d, unsigned long long t, const std::string&) {
+        const double f = 0.3 + (t ? 0.68 * (double)d / (double)t : 0);
+        if (f - shown >= 0.01) { shown = f; progress(f, "Unpacking the game"); }
+        return true;
+    });
+    if (!r.ok) { remove_tree(tmp); say("Unpacking the game failed: " + r.error); return 1; }
+    if (FILE* f = fopen((tmp + "\\.complete").c_str(), "w")) { fputs("ok\n", f); fclose(f); }
+    if (!MoveFileExA(tmp.c_str(), dir.c_str(), 0)) { remove_tree(tmp); say("The unpacked game couldn't be put in place (" + dir + ")."); return 1; }
+    if (!r.baseKnown) say("The game was unpacked, but its program image isn't the one this version of Bio Nick 2 was built from. It may not run correctly.");
+    progress(1, "Done");
+    return 0;
 }

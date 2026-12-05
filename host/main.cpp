@@ -371,10 +371,21 @@ unsigned dbg_intr_issued();
 unsigned dbg_intr_done();
 
 void dbg_dump_waits(unsigned minMs);
-std::string bcr2_data_root() {
+std::string bcr2_install_root() {
     static const std::string r = [] {
         char p[MAX_PATH]; GetModuleFileNameA(nullptr, p, MAX_PATH); std::string d = p; d = d.substr(0, d.find_last_of('\\'));
         return GetFileAttributesA((d + "\\assets").c_str()) != INVALID_FILE_ATTRIBUTES ? d : d + "\\..";
+    }();
+    return r;
+}
+bool bcr2_under_launcher() { static const bool r = [] { const char* e = getenv("RECOMPLAUNCHER_DATA"); return e && *e; }(); return r; }
+std::string bcr2_data_root() {
+    static const std::string r = [] {
+        if (!bcr2_under_launcher()) return bcr2_install_root();
+        std::string d = getenv("RECOMPLAUNCHER_DATA");
+        while (d.size() > 3 && (d.back() == '\\' || d.back() == '/')) d.pop_back();
+        CreateDirectoryA(d.c_str(), nullptr);   // the launcher makes it; this is only for a hand-made run
+        return d;
     }();
     return r;
 }
@@ -386,8 +397,9 @@ int main(int argc, char** argv) {
     }
     if (getenv("BCR2_LOG")) g_logging = true;
     if (!g_logging) freopen("NUL", "w", stderr);   // nothing is logged unless asked for
-    else {   // with logging on, the log goes to _debug_logs beside the exe (BCR2_LOGFILE names another file)
+    else {   // with logging on, the log goes to _debug_logs beside the exe, or in RECOMPLAUNCHER_DATA under RecompLauncher (BCR2_LOGFILE names another file)
         char p[MAX_PATH]; GetModuleFileNameA(nullptr, p, MAX_PATH); std::string dir = p; dir = dir.substr(0, dir.find_last_of('\\'));
+        if (bcr2_under_launcher()) dir = bcr2_data_root();
         std::string file;
         if (const char* e = getenv("BCR2_LOGFILE")) file = e;
         else {
@@ -398,6 +410,7 @@ int main(int argc, char** argv) {
         if (!freopen(file.c_str(), "w", stderr)) freopen("NUL", "w", stderr);
     }
     if (argc >= 2 && !strcmp(argv[1], "--extract")) return extract_main(argc, argv);   // unpack the game from its content package, from the command line
+    if (argc >= 2 && !strcmp(argv[1], "--prepare")) return prepare_main(argc, argv);   // RecompLauncher's setup step: the same, with no window (firstrun.cpp)
     std::string frBase, frRoot; char* frArgv[3];
     if (argc < 2) {   // started without arguments: use the unpacked game in host\game, asking for the game file and unpacking it first if need be
         if (!first_run_setup(frBase, frRoot)) return 0;

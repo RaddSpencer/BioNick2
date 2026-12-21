@@ -21,6 +21,13 @@ Bio Nick 2 is a native Windows port of *Bionic Commando Rearmed 2* (XBLA, "World
 
 - A controller is optional; keyboard and mouse are supported. Xbox-style (XInput) controllers work, and through DirectInput so do most others: PlayStation and Switch controllers, arcade sticks, and USB adapters for older pads. Each controller becomes the next player as it connects.
 
+## What's new in 1.2
+
+- **Achievements** through RecompLauncher: the Xbox 360 game's own 12.
+- **RecompLauncher:** installs the game and sets it up from your own copy of the game file, with your settings on the game's page.
+
+Everything is listed in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
 ## What's new in 1.1
 
 - **Language:** play in English, French, German, Spanish or Italian (Help & Options > Language). *Auto* follows your Windows display language.
@@ -32,6 +39,10 @@ Bio Nick 2 is a native Windows port of *Bionic Commando Rearmed 2* (XBLA, "World
 
 Run `bcr2.exe`. If the game has not been unpacked yet, you will be asked to browse for the file above. It is checked against the SHA-256, unpacked into a `game` folder beside the exe (about 1.5 GB), and you are then offered to start the game. The first start compiles the game's shaders, which takes a short while. Later runs go straight to the game, and the original file is no longer needed.
 
+### Windows or antivirus warnings
+
+`bcr2.exe` isn't digitally signed, so Windows may say "Windows protected your PC" the first time: choose *More info*, then *Run anyway*. Some antivirus programs hold or flag new unsigned programs too. Download Bio Nick 2 only from [its releases page](https://github.com/RaddSpencer/BioNick2/releases) or through RecompLauncher. `SHA256SUMS.txt` in the zip lists the checksum of every file, and the release notes give the zip's own. If your antivirus still flags it, please report it to them as a false positive.
+
 ### Files created next to `bcr2.exe`
 
 | Path | Contents |
@@ -41,6 +52,7 @@ Run `bcr2.exe`. If the game has not been unpacked yet, you will be asked to brow
 | `bcr2.ini` | Settings, written by the in-game menus |
 | `shadercache\` | Compiled shaders |
 | `screenshots\` | F12 screenshots (PNG) |
+| `achievements\` | The achievements you've earned |
 | `_debug_logs\`, `_debug_capture\` | Only with `--log` |
 
 Keep `assets\` and `shader_manifest.txt` beside the exe.
@@ -48,6 +60,14 @@ Keep `assets\` and `shader_manifest.txt` beside the exe.
 ### Playing through RecompLauncher
 
 [RecompLauncher](https://recomplauncher.com) can install Bio Nick 2 and set it up for you: pick your copy of the game file, and it is checked and unpacked for you (with the `--prepare` step below), and your settings show on the game's page. When the launcher starts the game, everything it writes goes in the launcher's `recompdata` folder inside the game's folder instead of beside the exe: `game\`, `saves\`, `bcr2.ini`, `screenshots\`, the logs, and the compiled shaders (in `cache\shadercache\`). Saves from a copy you already play outside the launcher aren't moved there: to keep playing them in the launcher, copy your `saves` folder (and `bcr2.ini`) into `recompdata` once.
+
+From the launcher's big-picture mode the game always starts full screen. If the game crashes, a report is saved in `_debug_logs\`, which the launcher can open.
+
+### Achievements
+
+Started from RecompLauncher, Bio Nick 2 has the Xbox 360 game's own 12 achievements: the launcher shows each one as you earn it. They count as Casual instead of Ranked once God Mode has been on, until you restart the game, and when they come from what a loaded save already holds.
+
+What you've earned is also kept in `achievements\584109DE.toml`. Without the launcher the game keeps that file too, but shows nothing when you earn one. Earlier versions didn't record achievements, so ones you earned in them have to be earned again.
 
 ## Keys
 
@@ -61,7 +81,7 @@ Keyboard defaults for the actions: Jump `Right Shift`, Extend Arm `Space`, Fire 
 
 ## In-game options (Help & Options > Settings)
 
-Graphics Settings (display mode, internal resolution, render resolution, vsync, texture filtering, antialiasing, FPS display, gamma), Controls (press-to-assign pad buttons and keys), button labels (Xbox, PlayStation or Switch), Disable Jump, God Mode, Skip Splash Screens, Swap Confirm & Cancel, and a Music Test. Changes to internal or render resolution need a restart, which the game offers to do. Achievements and Leaderboards are not available in this port and are hidden.
+Graphics Settings (display mode, internal resolution, render resolution, vsync, texture filtering, antialiasing, FPS display, gamma), Controls (press-to-assign pad buttons and keys), button labels (Xbox, PlayStation or Switch), Disable Jump, God Mode, Skip Splash Screens, Swap Confirm & Cancel, and a Music Test. Changes to internal or render resolution need a restart, which the game offers to do. Leaderboards aren't available in this port, and achievements show in RecompLauncher (see *Achievements*), so the menu entries for both are hidden.
 
 **Language** is in Help & Options itself, between Settings and Credits, in the main menu only: *Auto (Windows)*, English, French, German, Spanish or Italian. *Auto* uses your Windows display language if the game has it, and English otherwise. A change needs a restart, which the game offers when you go back to the main menu.
 
@@ -90,6 +110,8 @@ bcr2.exe [--log] <basefile.bin> <game content folder>
 | `<basefile.bin> <content folder>` | Advanced: start with files in other locations, such as an unpacked game kept elsewhere. |
 | `RECOMPLAUNCHER_DATA` | Environment variable set by RecompLauncher: where the game writes everything (see *Playing through RecompLauncher*). Without it, nothing changes. |
 
+Started by RecompLauncher, the game exits with code 3 after a crash and 4 when its files aren't set up, with no message boxes.
+
 ### `bcr2.ini`
 
 Normally edited through the in-game menus; you can also edit it by hand while the game is closed.
@@ -116,6 +138,10 @@ Actions are `jump`, `arm`, `fire`, `upgrade`, `next`, `prev`, `cycleact`, `biovi
 
 - On the Robot Factory level, boxes on the background conveyor belt sometimes pop in or out. The cause is not found yet.
 - Two-player co-op has had little testing so far. Please report anything that goes wrong when the second player joins or plays.
+
+## Third-party software
+
+[Recomp Achievements](https://github.com/elripalda/RecompAchievements) (Recomp Achievements License 1.0) by Ripalda: the connection to RecompLauncher for achievements, with [rcheevos](https://github.com/RetroAchievements/rcheevos) and [cJSON](https://github.com/DaveGamble/cJSON) (both MIT). The licenses are in `licenses\`.
 
 ## AI Disclosure
 

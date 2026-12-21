@@ -1,0 +1,30 @@
+# Bio Nick 2 release notes
+
+## 1.2
+
+RecompLauncher support with easy setup, and the game's own achievements.
+
+### New
+
+- **RecompLauncher:** [RecompLauncher](https://recomplauncher.com) can install the game and set it up from your own copy of the game file, with no separate setup window.
+  - Your settings show on the game's page.
+  - Your saves are backed up.
+  - There are buttons for the saves, screenshots and logs folders.
+- **Achievements** through RecompLauncher: the Xbox 360 game's own 12. They count as Casual instead of Ranked once God Mode has been on.
+- **Where files are kept:** started from RecompLauncher, everything the game writes is in the `recompdata` folder of its install. Started on its own, it uses its own folder, as before.
+- **Icon and version details** on `bcr2.exe`, and a list of checksums (`SHA256SUMS.txt`) in the download.
+
+### Good to know
+
+- Earlier versions didn't record achievements, so ones you earned in them have to be earned again.
+- **Updating from 1.0 or 1.1:** copy the new files over the old ones. Your unpacked game, saves and `bcr2.ini` stay.
+- `bcr2.exe` isn't digitally signed, so Windows or your antivirus may warn about it the first time. See *Windows or antivirus warnings* in the README.
+
+### Known issues
+
+- Two-player co-op has had little testing so far. Please report anything that goes wrong when the second player joins or plays.
+- On the Robot Factory level, boxes on the background conveyor belt sometimes pop in or out. The cause is not found yet.
+
+### Download
+
+`BioNick2-v1.2-Windows-x64.zip`: unzip anywhere and run `bcr2.exe`, or install it from RecompLauncher.

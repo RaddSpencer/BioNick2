@@ -6,6 +6,7 @@
   "inputs": [
     {
       "id": "game",
+      "role": "game",
       "label": "Your Bionic Commando Rearmed 2 package (Xbox Live Arcade, World release, title ID 584109DE).",
       "help": "The file you dumped from your Xbox 360, usually named 52F33688A9A36ABD078C31F43611F166352655B958 with no file type.",
       "formats": [{ "type": "file" }],
@@ -33,7 +34,7 @@
   "settings": [
     {
       "id": "display", "label": "Display", "group": "Display",
-      "help": "Windowed, or borderless fullscreen. F11 or Alt+Enter also switches while you play.",
+      "help": "Windowed, or borderless fullscreen. F11 or Alt+Enter also switches while you play. From the launcher's big-picture mode the game always starts full screen.",
       "choices": [
         { "label": "Windowed", "set": { "display": "window" } },
         { "label": "Borderless fullscreen", "set": { "display": "borderless" } }
@@ -145,7 +146,7 @@
     },
     {
       "id": "god", "label": "God mode", "group": "Game",
-      "help": "The player ignores damage and has unlimited lives.",
+      "help": "The player ignores damage and has unlimited lives. Achievements earned with it on count as Casual, not Ranked.",
       "choices": [
         { "label": "Off", "set": { "god": "off" } },
         { "label": "On", "set": { "god": "on" } }
@@ -170,19 +171,35 @@
         { "label": "On", "set": { "swapconfirm": "on" } }
       ],
       "defaults": { "swapconfirm": "off" }
+    },
+    {
+      "id": "log", "label": "Record a log", "group": "Problems", "advanced": true,
+      "help": "Writes a log for bug reports. Turn it off again after: it can grow large.",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--log"] }
+      ]
     }
   ],
   "folders": {
+    "saves": [{ "path": "{data}/saves" }],
     "game": [{ "path": "{data}/game" }],
     "logs": [{ "path": "{data}/_debug_logs" }],
     "screenshots": [{ "path": "{data}/screenshots" }],
     "cache": [{ "path": "{data}/cache" }]
   },
   "actions": [
+    { "id": "saves", "label": "Open Saves Folder", "open": "saves" },
     { "id": "screenshots", "label": "Open Screenshots Folder", "help": "Pictures saved with F12.", "open": "screenshots" },
-    { "id": "shaders", "label": "Clear Shader Cache", "help": "Shaders the game has compiled. It compiles them again on the next start; clearing only helps if graphics look wrong after an update.", "clear": "cache/shadercache" }
+    { "id": "shaders", "label": "Clear Shader Cache", "help": "Shaders the game has compiled. It compiles them again on the next start; clearing only helps if graphics look wrong after an update.", "clear": "cache/shadercache" },
+    { "id": "logs", "label": "Open Logs Folder", "help": "Logs and crash reports.", "open": "logs" }
   ],
+  "exit_codes": {
+    "4": "The game's files aren't set up. Set it up again on the game's page with your copy of the game."
+  },
   "system": {
     "windows": { "version": "10", "graphics": { "d3d11": "11_0" } }
-  }
+  },
+  "looks": { "graphics": "d3d11" }
 }

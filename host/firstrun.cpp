@@ -79,6 +79,7 @@ bool first_run_setup(std::string& basefile, std::string& contentRoot) {
     const std::string dir = game_dir();
     basefile = dir + "\\basefile.bin"; contentRoot = dir + "\\extracted_out";
     if (game_is_unpacked(dir)) return true;
+    if (getenv("RECOMPLAUNCHER")) return false;   // the launcher does the setup (--prepare) and explains exit code 4 (main.cpp)
 
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     struct CoGuard { ~CoGuard() { CoUninitialize(); } } coGuard;

@@ -6,7 +6,15 @@ set(CMAKE_CXX_STANDARD 20)
 # stubs below can override the weak thunk functions
 file(GLOB PPC_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../ppc/*.cpp")
 
-add_executable(bcr2 main.cpp extract.cpp firstrun.cpp imports.cpp hooks.cpp gpu.cpp shaderpack.cpp settings.cpp upgradecycle.cpp kbm.cpp audio.cpp dinput_pads.cpp generated/import_stubs.cpp ${PPC_SRC})
+# Recomp Achievements (https://github.com/elripalda/RecompAchievements, commit 3b95f14, unmodified): achievements through RecompLauncher
+# (achievements.cpp). C sources built with the C++ compiler driver, so the project needs no C language.
+set(RLACH_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/recompachievements)
+file(GLOB RLACH_SRC CONFIGURE_DEPENDS ${RLACH_DIR}/src/*.c ${RLACH_DIR}/cjson/*.c ${RLACH_DIR}/rcheevos/src/runtime/*.c ${RLACH_DIR}/rcheevos/src/util/*.c)
+set_source_files_properties(${RLACH_SRC} PROPERTIES LANGUAGE CXX COMPILE_OPTIONS "/TC;/O2;/w;/I${RLACH_DIR}/include;/I${RLACH_DIR}/cjson;/I${RLACH_DIR}/rcheevos/include;/I${RLACH_DIR}/rcheevos/src;/I${RLACH_DIR}/rcheevos/src/runtime;/I${RLACH_DIR}/rcheevos/src/util" COMPILE_DEFINITIONS "_CRT_SECURE_NO_WARNINGS;RC_DISABLE_LUA")
+set_source_files_properties(achievements.cpp PROPERTIES COMPILE_OPTIONS "/I${RLACH_DIR}/include")
+
+add_executable(bcr2 main.cpp achievements.cpp extract.cpp firstrun.cpp imports.cpp hooks.cpp gpu.cpp shaderpack.cpp settings.cpp upgradecycle.cpp kbm.cpp audio.cpp dinput_pads.cpp generated/import_stubs.cpp version.rc ${RLACH_SRC} ${PPC_SRC})
+set_source_files_properties(version.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/version.h;${CMAKE_CURRENT_SOURCE_DIR}/app.ico")
 set_source_files_properties(gpu.cpp shaderpack.cpp PROPERTIES COMPILE_OPTIONS "/O2")   # the renderer decodes textures and copies vertices
 target_link_libraries(bcr2 PRIVATE d3d11 dxgi d3dcompiler user32 gdi32 ole32 windowscodecs comdlg32 shell32)
 target_link_options(bcr2 PRIVATE /MAP:bcr2.map)

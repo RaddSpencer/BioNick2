@@ -367,6 +367,8 @@ static DWORD WINAPI GuestMain(LPVOID) {
 #include "extract.h"
 #include "firstrun.h"
 #include "paths.h"
+#include "version.h"
+#include "achievements.h"
 unsigned dbg_intr_issued();
 unsigned dbg_intr_done();
 
@@ -390,6 +392,27 @@ std::string bcr2_data_root() {
     return r;
 }
 bool bcr2_log_requested() { static const bool r = getenv("BCR2_LOG") != nullptr || strstr(GetCommandLineA(), "--log") != nullptr; return r; }   // usable before main(), by static initialisers
+// Under RecompLauncher a crash leaves a report in the logs folder, which the launcher shows, and exits with code 3, with no Windows error box (a pad can't close one).
+static LONG WINAPI LauncherCrash(PEXCEPTION_POINTERS ep) {
+    static std::atomic<bool> once{ false };
+    if (once.exchange(true)) Sleep(INFINITE);                               // another thread is already reporting
+    const std::string dir = bcr2_data_root() + "\\_debug_logs"; CreateDirectoryA(dir.c_str(), nullptr);
+    SYSTEMTIME t; GetLocalTime(&t); char n[80];
+    snprintf(n, sizeof n, "\\bcr2_crash_%04d-%02d-%02d_%02d-%02d-%02d.log", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    if (FILE* f = fopen((dir + n).c_str(), "w")) {
+        const EXCEPTION_RECORD* r = ep->ExceptionRecord;
+        fprintf(f, "The game crashed.\nversion %s\nexception %08lX at bcr2.exe+%llX\n", BCR2_VERSION_LINE, r->ExceptionCode,
+                (unsigned long long)((uintptr_t)r->ExceptionAddress - (uintptr_t)GetModuleHandleW(nullptr)));
+        if (r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2)
+            fprintf(f, "%s address %016llX (guest %08llX)\n", r->ExceptionInformation[0] ? "write to" : "read from",
+                    (unsigned long long)r->ExceptionInformation[1], (unsigned long long)(r->ExceptionInformation[1] - (uintptr_t)g_base));
+        if (g_ctx) fprintf(f, "guest lr=%08X ctr=%08X r1=%08X r3=%08X r4=%08X r5=%08X r31=%08X\n", (uint32_t)g_ctx->lr, g_ctx->ctr.u32, g_ctx->r1.u32,
+                           g_ctx->r3.u32, g_ctx->r4.u32, g_ctx->r5.u32, g_ctx->r31.u32);
+        fclose(f);
+    }
+    TerminateProcess(GetCurrentProcess(), 3);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
 bool g_logging = false;   // --log (or BCR2_LOG=1): log output, shader recording and F9 capture. Off by default.
 int main(int argc, char** argv) {
     for (int i = 1; i < argc;) {   // --log can come anywhere; the rest of the command line is as before
@@ -408,12 +431,13 @@ int main(int argc, char** argv) {
             file = logs + n;
         }
         if (!freopen(file.c_str(), "w", stderr)) freopen("NUL", "w", stderr);
+        fprintf(stderr, "[version] %s\n", BCR2_VERSION_LINE);
     }
     if (argc >= 2 && !strcmp(argv[1], "--extract")) return extract_main(argc, argv);   // unpack the game from its content package, from the command line
     if (argc >= 2 && !strcmp(argv[1], "--prepare")) return prepare_main(argc, argv);   // RecompLauncher's setup step: the same, with no window (firstrun.cpp)
     std::string frBase, frRoot; char* frArgv[3];
     if (argc < 2) {   // started without arguments: use the unpacked game in host\game, asking for the game file and unpacking it first if need be
-        if (!first_run_setup(frBase, frRoot)) return 0;
+        if (!first_run_setup(frBase, frRoot)) return getenv("RECOMPLAUNCHER") ? 4 : 0;   // recomplauncher.json's exit_codes says what to do
         frArgv[0] = argv[0]; frArgv[1] = &frBase[0]; frArgv[2] = &frRoot[0]; argv = frArgv; argc = 3;
     }
     {   // Windows 11 throttles a process whose window is covered or unfocused: it may ignore the 1 ms timer below, so Sleep(1) can take about 15 ms, and it may
@@ -424,6 +448,8 @@ int main(int argc, char** argv) {
                 fprintf(stderr, "[main] could not opt out of power throttling: %lu\n", GetLastError());
         }
     }
+    if (getenv("RECOMPLAUNCHER")) SetUnhandledExceptionFilter(LauncherCrash);
+    if (getenv("BCR2_TESTCRASH")) *(volatile int*)nullptr = 0;   // checks the crash report
     timeBeginPeriod(1);
     // stderr is written from every thread, and unbuffered each call is a file write that can stall the frame.
     // Buffer it and flush from a background thread. The crash handler flushes too. BCR2_LOGUNBUFFERED restores the old behaviour.
@@ -553,10 +579,11 @@ int main(int argc, char** argv) {
     store_be32(kPcrBase + 0x74, kStackBase);                // PCR: stack limit (low)
 
     std::ifstream f(argv[1], std::ios::binary);
-    if (!f) { fprintf(stderr, "cannot open %s\n", argv[1]); return 1; }
+    if (!f) { fprintf(stderr, "cannot open %s\n", argv[1]); return 4; }
     std::vector<char> img((std::istreambuf_iterator<char>(f)), {});
-    if (img.size() < PPC_IMAGE_SIZE) { fprintf(stderr, "image too small: %zX\n", img.size()); return 1; }
+    if (img.size() < PPC_IMAGE_SIZE) { fprintf(stderr, "image too small: %zX\n", img.size()); return 4; }
     memcpy(g_base + PPC_IMAGE_BASE, img.data(), (size_t)PPC_IMAGE_SIZE);
+    ach_init(g_base);                                       // achievements.cpp
 
     {   // default every call-table slot to the reporting stub
         uint64_t* t = (uint64_t*)(g_base + PPC_IMAGE_BASE + PPC_IMAGE_SIZE);

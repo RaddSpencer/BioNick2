@@ -14,6 +14,7 @@
 // frame dumps), BCR2_SHADERDUMP=dir (write HLSL), BCR2_GPUWIDE=1 (log every unknown format once, on by default).
 #define NOMINMAX
 #include "gpu.h"
+#include "achievements.h"
 #include <windows.h>
 #include <d3d11_1.h>
 #include <dxgi1_5.h>
@@ -229,6 +230,7 @@ static LRESULT CALLBACK wnd_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
 static DWORD WINAPI window_thread(LPVOID ev) {
     WNDCLASSW wc{}; wc.lpfnWndProc = wnd_proc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"bcr2win";
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wc.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(100));   // version.rc
     RegisterClassW(&wc);
     // BCR2_OUTRES=<height>: the size of the picture on screen (1080 is 1920x1080). The game still renders at its own internal scale and is resampled to this.
     int ow = 1280, oh = 720;
@@ -3340,6 +3342,7 @@ static void do_swap(uint32_t front) {
     }
     {
         PerfScope tt(g_swTrack);
+        ach_frame();                                                        // achievements.cpp
         track_output();
         note_display_stats(presented, g_frame);
     }

@@ -1,3 +1,4 @@
+#include "achievements.h"
 #include "ppc_config.h"
 #include "ppc_context.h"
 #include <windows.h>
@@ -555,6 +556,16 @@ PPC_FUNC(sub_82634458) {
                 lua_run_chunk(ctx, base, L, settings_poll_lua().c_str(), nullptr, &r);
                 if (r == "reinstall") installed = false;
                 else if (!r.empty()) settings_apply_from_lua(r);
+                static uint64_t nextLevel = 0;
+                if (f >= nextLevel) {                                       // the level being played, for achievements.cpp: "1|Puerto Calao|level_01_harbor", "-|..." in the menus
+                    nextLevel = f + 30; r.clear();
+                    lua_run_chunk(ctx, base, L, "local w = Global and Global.bcr_where if w then return w() end return '?'", nullptr, &r);
+                    const size_t a = r.find('|'), b = a == std::string::npos ? a : r.find('|', a + 1);
+                    if (b != std::string::npos) {
+                        const std::string n = r.substr(0, a), title = r.substr(a + 1, b - a - 1);
+                        ach_level(n == "-" ? "" : n != "?" ? "Level " + n + ": " + title : title.rfind("challenge_rooms/cr_", 0) == 0 ? "Challenge Room " + std::to_string(atoi(title.c_str() + 19)) : "Playing");
+                    }
+                }
             }
             auto fpscr = ctx.fpscr;
             ctx = saved;

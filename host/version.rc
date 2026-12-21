@@ -1,0 +1,34 @@
+// Icon and version information for bcr2.exe. Programs without them score as suspicious with antivirus heuristics, and Windows shows them no name.
+#include <winver.h>
+#include "version.h"
+
+100 ICON "app.ico"   // the first icon is the one Windows shows for the program; made from the logo in docs/images
+
+1 VERSIONINFO
+FILEVERSION BCR2_VERSION_NUM
+PRODUCTVERSION BCR2_VERSION_NUM
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "Bio Nick 2 project"
+            VALUE "FileDescription", "Bio Nick 2 (Bionic Commando Rearmed 2 recompilation)"
+            VALUE "FileVersion", BCR2_VERSION
+            VALUE "InternalName", "bcr2.exe"
+            VALUE "OriginalFilename", "bcr2.exe"
+            VALUE "ProductName", "Bio Nick 2"
+            VALUE "ProductVersion", BCR2_VERSION
+            VALUE "Comments", "Open source: https://github.com/RaddSpencer/BioNick2"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

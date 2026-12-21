@@ -12,7 +12,9 @@
 #include "paths.h"
 #include "upgradecycle.h"
 #include "kbm.h"
+#include "achievements.h"
 #include <windows.h>
+#include <tlhelp32.h>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -1046,7 +1048,8 @@ void settings_apply_to_env() {
     std::lock_guard<std::mutex> lk(lock_());
     load_ini();
     for (const Def& d : kDefs) {
-        const std::string& v = values_()[d.key];
+        std::string v = values_()[d.key];
+        if (!strcmp(d.key, "display")) if (const char* m = getenv("RECOMPLAUNCHER_MODE")) if (!strcmp(m, "bigpicture")) v = "borderless";   // RecompLauncher's big-picture mode, for a TV: always full screen
         if (!d.env || getenv(d.env)) continue;                         // no switch for this one, or an explicit switch beats the file
         if (!strcmp(d.key, "vsync")) { if (v == "off") { _putenv_s(d.env, "1"); g_ownEnv.push_back(d.env); } }
         else if (!strcmp(d.key, "scale") || !strcmp(d.key, "outres")) { if (v != "auto") { _putenv_s(d.env, v.c_str()); g_ownEnv.push_back(d.env); } }
@@ -1062,6 +1065,14 @@ void settings_apply_to_env() {
 }
 
 int settings_button_set() { std::lock_guard<std::mutex> lk(lock_()); return button_set_from_name(values_()["buttons"]); }
+
+// God Mode: the "god" setting (its Lua is in settings_poll_lua), or BCR2_GODMODE for tests (hooks.cpp).
+bool settings_god_mode() {
+    static const bool kEnv = getenv("BCR2_GODMODE") != nullptr;
+    if (kEnv) return true;
+    std::lock_guard<std::mutex> lk(lock_());
+    return values_()["god"] == "on";
+}
 
 // The console language the game is told (ExGetXConfigSetting): the "language" setting, or with "auto" the Windows display language when the game has it.
 // Xbox 360 values: 1 English, 2 Japanese, 3 German, 4 French, 5 Spanish, 6 Italian, 11 Polish, 12 Russian. BCR2 has text for English, French, German,
@@ -1254,6 +1265,31 @@ static void music_log_append(const std::string& v) {
     fclose(f);
 }
 
+// RecompLauncher counts the game as closed when the process it started ends (play time, achievements, the save backup). So under it this
+// process stays until the new one ends, hidden, stopped and paged out, and then passes its exit code on.
+[[noreturn]] static void hold_for(HANDLE next) {
+    ach_shutdown();                                                         // the new process has the launcher's channel now
+    EnumWindows([](HWND w, LPARAM) -> BOOL {
+        DWORD pid = 0; GetWindowThreadProcessId(w, &pid);
+        if (pid == GetCurrentProcessId() && IsWindowVisible(w)) ShowWindowAsync(w, SW_HIDE);
+        return TRUE;
+    }, 0);
+    Sleep(300);                                                             // the window's thread hides it
+    const DWORD pid = GetCurrentProcessId(), self = GetCurrentThreadId();
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+    THREADENTRY32 te{}; te.dwSize = sizeof te;
+    if (snap != INVALID_HANDLE_VALUE)
+        for (BOOL ok = Thread32First(snap, &te); ok; ok = Thread32Next(snap, &te))
+            if (te.th32OwnerProcessID == pid && te.th32ThreadID != self)
+                if (HANDLE t = OpenThread(THREAD_SUSPEND_RESUME, FALSE, te.th32ThreadID)) { SuspendThread(t); CloseHandle(t); }
+    // From here nothing that may take a lock (heap, stdio): a stopped thread can hold it.
+    SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
+    WaitForSingleObject(next, INFINITE);
+    DWORD code = 0; GetExitCodeProcess(next, &code);
+    TerminateProcess(GetCurrentProcess(), code);
+    for (;;) Sleep(INFINITE);
+}
+
 // The menu asked for a restart (after the player confirmed): start the same command line again and end this process. BCR2_NORESTART only logs, for tests.
 static void restart_host() {
     fprintf(stderr, "[settings] restart requested\n"); fflush(stderr);
@@ -1262,7 +1298,7 @@ static void restart_host() {
     std::wstring cmd = GetCommandLineW();
     wchar_t wd[MAX_PATH]; GetCurrentDirectoryW(MAX_PATH, wd);
     STARTUPINFOW si{}; si.cb = sizeof si; PROCESS_INFORMATION pi{};
-    if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE, 0, nullptr, wd, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); fprintf(stderr, "[settings] started a new copy, exiting\n"); fflush(stderr); TerminateProcess(GetCurrentProcess(), 0); }
+    if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE, 0, nullptr, wd, &si, &pi)) { if (getenv("RECOMPLAUNCHER")) hold_for(pi.hProcess); CloseHandle(pi.hThread); CloseHandle(pi.hProcess); fprintf(stderr, "[settings] started a new copy, exiting\n"); fflush(stderr); TerminateProcess(GetCurrentProcess(), 0); }
     fprintf(stderr, "[settings] could not start a new copy (error %lu); staying open\n", GetLastError());
 }
 

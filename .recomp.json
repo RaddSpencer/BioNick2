@@ -1,0 +1,30 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Bionic Commando Rearmed 2",
+  "wikidata": "Q2904197",
+  "system": "Xbox 360",
+  "type": "recomp",
+  "project": "Bio Nick 2",
+  "status": "released",
+  "targets": [
+    "Windows"
+  ],
+  "toolchain": "XenonRecomp",
+  "approach": "Static recompilation with a Direct3D 11 renderer",
+  "original": {
+    "region": "World",
+    "serial": "584109DE",
+    "sha1": "162c25adea84fdc8534808ee0e2560bb0f7f2bcd"
+  },
+  "launchers": [
+    {
+      "path": "recomplauncher.json"
+    }
+  ],
+  "maintainers": [
+    {
+      "name": "RaddSpencer",
+      "link": "https://github.com/RaddSpencer"
+    }
+  ]
+}

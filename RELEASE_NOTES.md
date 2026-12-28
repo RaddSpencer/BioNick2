@@ -1,5 +1,24 @@
 # Bio Nick 2 release notes
 
+## 1.2.1
+
+A sharp picture on displays that use Windows scaling, such as most 4K TVs and laptops.
+
+### Fixed
+
+- **Blurry or 720p picture on scaled displays:** full screen now uses all of your display's pixels. Before, Windows gave the game a smaller screen size and stretched the picture. At 300% scaling, a 4K screen was only 720p.
+- **Window size:** the default window grows with your Windows scaling, so it isn't tiny on a 4K screen. It also adjusts when you move it to a display with other scaling. A size you pick yourself, such as 1440p, is now in real pixels, so it can look smaller than before on a scaled display.
+
+### Good to know
+
+- If you set *Override high DPI scaling behavior* on `bcr2.exe` to get around this, you no longer need it.
+- **Updating:** copy the new files over the old ones. Your unpacked game, saves and `bcr2.ini` stay.
+- If the game runs slowly on an older graphics card, set *Internal Resolution* to 720p and restart.
+
+### Download
+
+`BioNick2-v1.2.1-Windows-x64.zip`: unzip anywhere and run `bcr2.exe`, or install it from RecompLauncher.
+
 ## 1.2
 
 RecompLauncher support with easy setup, and the game's own achievements.

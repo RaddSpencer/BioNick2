@@ -17,7 +17,7 @@
 #include "achievements.h"
 #include <windows.h>
 #include <d3d11_1.h>
-#include <dxgi1_5.h>
+#include <dxgi1_6.h>
 #include "shaderpack.h"
 #include "paths.h"
 #include "kbm.h"
@@ -141,7 +141,8 @@ static uint32_t g_backW = 1280, g_backH = 720;
 // Player settings (bcr2.ini) become BCR2_* switches here, before the render scale below and the display code read them. Statics in one file initialise in order.
 void settings_apply_to_env();
 static const bool g_settingsLoaded = (settings_apply_to_env(), true);
-// Renders at a whole multiple of the game's 1280x720: by default the smallest one that covers the display (2 at 1440p, 3 at 4K), or BCR2_RESSCALE=n.
+// Renders at a whole multiple of the game's 1280x720: by default the smallest one that covers the 16:9 picture on the display (2 at 1440p and
+// at 2560x1600, 3 at 4K), or BCR2_RESSCALE=n.
 // Every size kept in the renderer (Rt::w, Surface::w, resolve rectangles) stays in guest pixels, and only what reaches D3D is multiplied: texture sizes,
 // viewports, scissors, clears and resolve copies. Chosen once at launch.
 static const int g_resScale = [] {
@@ -150,7 +151,7 @@ static const int g_resScale = [] {
     if (s < 1) {
         DEVMODEW dm{}; dm.dmSize = sizeof(dm);
         s = 1;
-        if (EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &dm)) s = (int)std::max((dm.dmPelsWidth + 1279) / 1280, (dm.dmPelsHeight + 719) / 720);
+        if (EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &dm)) s = (int)std::min((dm.dmPelsWidth + 1279) / 1280, (dm.dmPelsHeight + 719) / 720);   // the smaller: bars fill the rest of a 16:10 or ultrawide screen
     }
     s = s < 1 ? 1 : s > 4 ? 4 : s;
     if (bcr2_log_requested()) fprintf(stderr, "[display] render scale %dx (%dx%d)\n", s, 1280 * s, 720 * s);
@@ -342,6 +343,9 @@ void gpu_note_tick_late(int us) { int m = g_tickLateMaxUs.load(); while (us > m 
 
 bool gpu_vrr() { static const bool on = getenv("BCR2_VRR") != nullptr && tearing_supported(); return on; }   // no tearing support: keep the display lock
 
+// Laptop drivers (NVIDIA Optimus, AMD switchable graphics) run an exe on the discrete GPU when it exports these.
+extern "C" { __declspec(dllexport) DWORD NvOptimusEnablement = 1; __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1; }
+
 static bool device_init() {
     if (g_trace == 0) if (const char* t = getenv("BCR2_GPUTRACE")) g_trace = atoi(t);
     HANDLE ev = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -354,8 +358,28 @@ static bool device_init() {
     if (gpu_vrr()) { sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING; g_swapFlags = sd.Flags; g_tearing = true; }
     fprintf(stderr, "[vrr] %s, present with tearing allowed: %s\n", gpu_vrr() ? "variable refresh pacing" : "fixed refresh pacing", g_tearing ? "yes" : "no");
     D3D_FEATURE_LEVEL want[] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 }, got;
-    HRESULT hr = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, want, 2, D3D11_SDK_VERSION, &sd, &g_swap, &g_dev, &got, &g_ctx);
-    if (FAILED(hr)) hr = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, want + 1, 1, D3D11_SDK_VERSION, &sd, &g_swap, &g_dev, &got, &g_ctx);
+    // The GPU: the high-performance one (DXGI's preference order), not whatever is adapter 0. On a machine with integrated graphics
+    // as well as a discrete card, the default adapter can be the integrated one. BCR2_ADAPTER=<n> picks the n-th in that order.
+    ComPtr<IDXGIAdapter1> adapter;
+    {
+        ComPtr<IDXGIFactory6> f6;
+        if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&f6)))) {
+            const UINT pick = getenv("BCR2_ADAPTER") ? (UINT)atoi(getenv("BCR2_ADAPTER")) : 0;
+            for (UINT i = 0;; i++) {
+                ComPtr<IDXGIAdapter1> a;
+                if (FAILED(f6->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&a)))) break;
+                DXGI_ADAPTER_DESC1 ad{}; a->GetDesc1(&ad);
+                char name[128]; WideCharToMultiByte(CP_UTF8, 0, ad.Description, -1, name, sizeof name, nullptr, nullptr);
+                const bool sw = (ad.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0;
+                fprintf(stderr, "[gfx] adapter %u: %s, %llu MB video memory%s%s\n", i, name, (unsigned long long)(ad.DedicatedVideoMemory >> 20), sw ? " (software)" : "", i == pick ? " <- used" : "");
+                if (i == pick && !sw) adapter = a;
+            }
+        }
+    }
+    const D3D_DRIVER_TYPE dt = adapter ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE;   // an explicit adapter needs UNKNOWN
+    HRESULT hr = D3D11CreateDeviceAndSwapChain(adapter.Get(), dt, nullptr, 0, want, 2, D3D11_SDK_VERSION, &sd, &g_swap, &g_dev, &got, &g_ctx);
+    if (FAILED(hr)) hr = D3D11CreateDeviceAndSwapChain(adapter.Get(), dt, nullptr, 0, want + 1, 1, D3D11_SDK_VERSION, &sd, &g_swap, &g_dev, &got, &g_ctx);
+    if (FAILED(hr) && adapter) hr = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, want, 2, D3D11_SDK_VERSION, &sd, &g_swap, &g_dev, &got, &g_ctx);
     if (FAILED(hr)) { fprintf(stderr, "[gfx] D3D11 device creation failed: %08lX; running without rendering\n", hr); return false; }
     g_ctx.As(&g_ctx1);
     {   // Queue at most one finished frame ahead of the display. The default of three adds visible input lag.
@@ -2918,8 +2942,16 @@ static void track_output() {
     HMONITOR m = MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTONEAREST);
     if (m == last) return;
     ComPtr<IDXGIOutput> o;
-    if (FAILED(g_swap->GetContainingOutput(&o))) return;
     last = m;
+    if (FAILED(g_swap->GetContainingOutput(&o))) {                          // a laptop's screen can hang off the other GPU: look for it there
+        ComPtr<IDXGIFactory1> f; ComPtr<IDXGIAdapter1> a;
+        if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&f))))
+            for (UINT i = 0; !o && SUCCEEDED(f->EnumAdapters1(i, a.ReleaseAndGetAddressOf())); i++) {
+                ComPtr<IDXGIOutput> c;
+                for (UINT k = 0; !o && SUCCEEDED(a->EnumOutputs(k, c.ReleaseAndGetAddressOf())); k++) { DXGI_OUTPUT_DESC od{}; if (SUCCEEDED(c->GetDesc(&od)) && od.Monitor == m) o = c; }
+            }
+        fprintf(stderr, "[disp] display on another adapter: %s\n", o ? "found" : "not found, keeping the 60 Hz clock");
+    }
     std::lock_guard<std::mutex> lk(g_outputLock);
     g_output = o;
 }

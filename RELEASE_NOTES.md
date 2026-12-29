@@ -1,5 +1,24 @@
 # Bio Nick 2 release notes
 
+## 1.2.2
+
+Better speed on laptops, and on 16:10 and ultrawide screens.
+
+### Fixed
+
+- **Laptops with two graphics chips:** the game now asks for the fast graphics card. Before, it could run on the slower one built into the processor.
+- **16:10 and ultrawide screens:** with *Internal Resolution* on Auto, the game no longer draws more pixels than the picture needs. At 2560x1600 it now draws at 1440p instead of 4K.
+
+### Good to know
+
+- The log now lists your graphics cards and which one the game uses. To record one, start `bcr2.exe --log`; it's saved in the `_debug_logs` folder.
+- If the game is still slow, set *Internal Resolution* to 720p and restart.
+- **Updating:** copy the new files over the old ones. Your unpacked game, saves and `bcr2.ini` stay.
+
+### Download
+
+`BioNick2-v1.2.2-Windows-x64.zip`: unzip anywhere and run `bcr2.exe`, or install it from RecompLauncher.
+
 ## 1.2.1
 
 A sharp picture on displays that use Windows scaling, such as most 4K TVs and laptops.

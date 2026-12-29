@@ -21,6 +21,11 @@ Bio Nick 2 is a native Windows port of *Bionic Commando Rearmed 2* (XBLA, "World
 
 - A controller is optional; keyboard and mouse are supported. Xbox-style (XInput) controllers work, and through DirectInput so do most others: PlayStation and Switch controllers, arcade sticks, and USB adapters for older pads. Each controller becomes the next player as it connects.
 
+## What's new in 1.2.2
+
+- **Laptops with two graphics chips:** the game asks for the fast graphics card.
+- **16:10 and ultrawide screens:** *Auto* no longer draws more pixels than the picture needs.
+
 ## What's new in 1.2.1
 
 - **Displays with Windows scaling:** full screen uses all of your display's pixels, so the picture is sharp on scaled 4K screens.

@@ -1427,3 +1427,19 @@ PPC_FUNC(sub_82662708) {                                                     // 
     __imp__sub_82662708(ctx, base);
     fprintf(stderr, "[atomstate] f=%llu bucket#%u atom=%08X n=%u mat=%08X pass=%u tech %08X->%08X shader %08X->%08X\n", (unsigned long long)gpu_frame_number(), bk, at, be32_at(base, at + 44), mat, pass, c0, be32_at(base, q + 0x10000 - 32408), c1, be32_at(base, q + 0x10000 - 32412));
 }
+
+// The list of functions the physics step calls (0x82B58A60). The original adds to it without the lock (0x82B5899C) that the
+// physics thread holds while it walks the list, so a start-up could rarely call an entry that was not written yet and crash.
+PPC_EXTERN_FUNC(__imp__RtlEnterCriticalSection);
+PPC_EXTERN_FUNC(__imp__RtlLeaveCriticalSection);
+static void with_physics_lock(PPCFunc* fn, PPCContext& ctx, uint8_t* base) {
+    const auto arg = ctx.r3;
+    ctx.r3.u64 = 0x82B5899C; __imp__RtlEnterCriticalSection(ctx, base);
+    ctx.r3 = arg; fn(ctx, base); const auto ret = ctx.r3;
+    ctx.r3.u64 = 0x82B5899C; __imp__RtlLeaveCriticalSection(ctx, base);
+    ctx.r3 = ret;
+}
+extern "C" void __imp__sub_82753DA0(PPCContext& __restrict__ ctx, uint8_t* base);
+PPC_FUNC(sub_82753DA0) { with_physics_lock(__imp__sub_82753DA0, ctx, base); }   // add
+extern "C" void __imp__sub_82753DE0(PPCContext& __restrict__ ctx, uint8_t* base);
+PPC_FUNC(sub_82753DE0) { with_physics_lock(__imp__sub_82753DE0, ctx, base); }   // remove

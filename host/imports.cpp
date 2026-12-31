@@ -1996,6 +1996,7 @@ static void XAudioGetSpeakerConfig_(PPCContext& ctx, uint8_t* base) {
 // ---- audio output: asks the client for a frame whenever the device has room for 256 samples at 48 kHz; with no device, every 5.33 ms ----
 static std::atomic<uint32_t> g_audioCb{0}, g_audioArg{0};
 static std::atomic<uint64_t> g_audioFrames{0};
+static std::atomic<DWORD> g_audioInCall{0};   // thread id of the audio thread while it may be inside the client's callback
 static void audio_thread(uint8_t* base) {
     const uint32_t PCR = 0x7E400000, TOBJ = 0x7E410000, STK = 0x7E500000, STKSZ = 0x40000;
     const uint32_t kArgWord = TOBJ + 0x1000;  // guest word holding the client's argument
@@ -2010,6 +2011,7 @@ static void audio_thread(uint8_t* base) {
     const auto kFrame = std::chrono::microseconds(5333);
     auto next = std::chrono::steady_clock::now();
     for (;;) {
+        g_audioInCall = 0;
         uint32_t cb = g_audioCb.load();
         if (!cb) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); next = std::chrono::steady_clock::now(); continue; }
         auto now = std::chrono::steady_clock::now();
@@ -2017,6 +2019,8 @@ static void audio_thread(uint8_t* base) {
         if (room == 0 || (room < 0 && now < next)) { std::this_thread::sleep_for(std::chrono::milliseconds(1)); continue; }
         next += kFrame;
         if (next < now - std::chrono::milliseconds(100)) next = now;   // don't try to catch up after a long stall
+        g_audioInCall = GetCurrentThreadId();
+        if (g_audioCb.load() != cb) continue;                 // unregistered in the meantime
         ctx.r1.u32  = STK + STKSZ - 0x100;
         ctx.r13.u32 = PCR;
         wr32(base, kArgWord, g_audioArg.load());
@@ -2045,6 +2049,10 @@ static void XAudioRegisterRenderDriverClient_(PPCContext& ctx, uint8_t* base) {
 static void XAudioUnregisterRenderDriverClient_(PPCContext& ctx, uint8_t*) {
     fprintf(stderr, "[audio] unregister driver=%08X frames=%llu lr=%08X\n", ctx.r3.u32, (unsigned long long)g_audioFrames.load(), (uint32_t)ctx.lr);
     g_audioCb = 0;
+    // A callback still running after this would wake XAudio's workers while the game shuts them down, and one could then wait for the other forever (seen in
+    // Bionic Commando Rearmed on a slow tablet). The limit is there in case the callback needs something the calling thread holds.
+    const DWORD self = GetCurrentThreadId();
+    for (int i = 0; i < 500; i++) { const DWORD t = g_audioInCall.load(); if (!t || t == self) break; std::this_thread::sleep_for(std::chrono::milliseconds(1)); }
     ctx.r3.u64 = 0;
 }
 
